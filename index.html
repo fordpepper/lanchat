@@ -20,7 +20,7 @@ button,textarea{font:inherit;color:inherit;background:none;border:0;padding:0;ou
 #log:empty{display:none}
 #log p{flex-shrink:0;display:flex;gap:2ch;white-space:pre-wrap;overflow-wrap:anywhere}
 #log p:first-child{margin-top:auto}
-#log b{flex:0 0 12ch;text-align:right;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#log b{flex:0 0 8ch;text-align:right;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #log span{min-width:0}
 #box{display:flex;border:1px solid var(--dim);border-radius:.6rem;padding:.4rem 1ch}
 #box:focus-within{border-color:var(--fg)}
@@ -55,16 +55,12 @@ const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d }
 const save = (k, v) => localStorage.setItem(k, JSON.stringify(v))
 const status = (text, kind = '') => { $('status').textContent = text; $('status').className = kind }
 
-// Browsers hide serial numbers, so each device keeps a random id of its own. The name is the kind of device plus part of that id.
+// Browsers hide serial numbers, so each device keeps a random id of its own. The name is the start of that id in base64.
 const hash = id => [...id].reduce((h, c) => h * 31 + c.charCodeAt(0) >>> 0, 7)
-async function deviceName(id) {
-  const {model} = await navigator.userAgentData?.getHighEntropyValues?.(['model']).catch(() => 0) || {}
-  const kind = model || ['iPhone', 'iPad', 'Android', 'Windows', 'CrOS', 'Mac', 'Linux'].find(k => navigator.userAgent.includes(k)) || 'device'
-  return kind.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 8).replace(/-$/, '') + '-' + id.slice(0, 3)
-}
+const deviceName = id => btoa(String.fromCharCode(...id.slice(0, 12).match(/../g).map(b => parseInt(b, 16))))
 const me = {id: rid(), ...load('me', {})}
 me.h ??= hash(me.id) % 360
-me.name = await deviceName(me.id)
+me.name = deviceName(me.id)
 save('me', me)
 const pid = rid().slice(0, 12)  // this page load; me.id is the person
 
