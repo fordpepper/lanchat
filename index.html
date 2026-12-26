@@ -1,406 +1,429 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<title>Earshot</title>
-<meta name="description" content="Chat with whoever is on the same wifi. No account, nothing stored.">
-<meta name="theme-color" content="#f6c3c6">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%23f6c3c6'/><path d='M10 14a6.5 6.5 0 1 1 11 5c-2 2-2 6-6 6-2.500 0-4-1.500-4-3.500M14 14a2.500 2.500 0 1 1 4 2' fill='none' stroke='%238a1030' stroke-width='3' stroke-linecap='round'/></svg>">
+<title>psst</title>
+<meta name="description" content="Chat with whoever is on the same wifi.">
+<meta name="theme-color" content="#18181b">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%2318181b'/><path d='M4 4l4 4-4 4M9 12h4' fill='none' stroke='%23e4e4e7' stroke-width='2'/></svg>">
 <style>
-@font-face{font-family:Anybody;src:url(anybody.woff2) format("woff2");font-weight:100 900;font-stretch:50% 150%;font-display:swap}
-@font-face{font-family:Anybody;src:url(anybody-ext.woff2) format("woff2");font-weight:100 900;font-stretch:50% 150%;font-display:swap;
-  unicode-range:U+100-130,U+132-148,U+14A-151,U+154-17E,U+18F,U+192,U+1A0-1A1,U+1AF-1B0,U+1C4-1DC,U+1E6-1E7,U+1FA-21B,U+22A-22D,U+1E00-1EFF,U+20A0-20AB,U+20AD-20BF}
-:root{--skin:#f6c3c6;--flush:#eea6ad;--deep:#3b0d1d}
+:root{--bg:#18181b;--fg:#e4e4e7;--dim:#8b8b95;color-scheme:dark}
 *{box-sizing:border-box;margin:0}
 [hidden]{display:none!important}
 html,body{height:100%;overflow:hidden}
-body{height:100dvh;background:var(--skin);color:var(--deep);font:450 1.0625rem/1.45 Anybody,system-ui,sans-serif;-webkit-text-size-adjust:100%;overscroll-behavior:none}
-button,input,textarea{font:inherit;color:inherit;background:none;border:0;border-radius:0;padding:0}
-button{cursor:pointer}
-:focus-visible{outline:3px solid var(--deep);outline-offset:3px}
-.solid{background:var(--deep);color:var(--skin);font-weight:650;padding:.8rem 1.4rem;border-radius:99px;white-space:nowrap}
-.voice{color:var(--c);font-weight:var(--w);font-stretch:var(--s)}
-
-/* choosing a voice */
-#setup{height:100%;overflow:auto;padding:max(1.25rem,env(safe-area-inset-top)) clamp(1.25rem,5vw,4rem) max(1.5rem,env(safe-area-inset-bottom))}
-#setup form{max-width:60rem;min-height:100%;margin:auto;display:flex;flex-direction:column;gap:clamp(1rem,2.5vh,1.75rem);justify-content:center}
-#setup p{max-width:34rem}
-#name{display:block;width:100%;height:clamp(5rem,20vh,10rem);outline:0;border-bottom:3px solid;font-size:4rem;line-height:1.1}
-#name::placeholder{color:inherit;opacity:.5}
-#name:focus-visible{border-bottom-width:6px}
-#pad{position:relative;height:clamp(11rem,32vh,19rem);background:var(--flush);border-radius:1.25rem;touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none}
-#pad:focus-within:has(:focus-visible){outline:3px solid var(--deep);outline-offset:3px}
-#pad span{position:absolute;translate:-50% -50%;font-size:clamp(1.5rem,4.5vw,2.6rem);line-height:1;color:var(--deep);pointer-events:none}
-#pad i{position:absolute;width:3.75rem;height:3.75rem;translate:-50% -50%;background:var(--c);color:var(--skin);border-radius:50%;pointer-events:none;z-index:1;display:grid;place-items:center;font-style:normal;font-size:2rem;line-height:1;font-stretch:var(--s);font-weight:var(--w)}
-#pad input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
-.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem 2rem}
-#inks{display:flex;width:min(100%,18.25rem);min-width:0;gap:.35rem;border:0;padding:0}
-#inks label{flex:1;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;cursor:pointer}
-#inks label::before{content:"";width:70%;aspect-ratio:1;border-radius:50%;background:var(--c)}
-#inks label:has(:checked){box-shadow:inset 0 0 0 3px var(--c)}
-#inks label:has(:focus-visible){outline:3px solid var(--deep);outline-offset:2px}
-#inks input{position:absolute;opacity:0;width:1px;height:1px}
-
-/* the room */
-#room{height:100%;display:flex;flex-direction:column}
-header{display:flex;align-items:center;gap:1rem;padding:max(.75rem,env(safe-area-inset-top)) clamp(1rem,4vw,2.5rem) .75rem}
-#people{flex:1;min-width:0;display:flex;gap:0 1.25rem;overflow-x:auto;list-style:none;padding:.4rem .3rem;font-size:1.2rem;white-space:nowrap;scrollbar-width:none}
-#people button{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.25em}
-.text{font-weight:650;white-space:nowrap;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.25em;padding:.4rem 0}
-main{flex:1;min-height:0;overflow-y:auto;padding:1rem clamp(1rem,4vw,2.5rem) 1.5rem;display:flex;flex-direction:column}
-#log{width:100%;max-width:64rem;margin:auto auto 0;list-style:none;padding:0;font-size:clamp(1.35rem,1.1rem + 1vw,1.9rem);line-height:1.22}
-#log li{width:fit-content;max-width:min(86%,34ch);margin-top:.3em;white-space:pre-wrap;overflow-wrap:anywhere}
-#log li.first{margin-top:1.1em}
-#log li.me{margin-left:auto;text-align:right}
-#log b{display:block;font-size:.95rem;font-weight:inherit;margin-bottom:.1em}
-#alone{margin:auto;max-width:56rem;display:flex;flex-wrap:wrap;align-items:center;gap:2rem 3.5rem}
-#alone div{flex:1 1 18rem}
-h1{font-size:clamp(2rem,1.2rem + 3.5vw,3.5rem);font-weight:800;font-stretch:75%;line-height:1.02;margin-bottom:.5em;text-wrap:balance}
-#alone p+p{margin-top:.75em}
-.qr{display:block;width:min(15rem,60vw);height:auto;color:var(--deep)}
-#send{display:flex;align-items:flex-end;gap:1rem;background:var(--flush);padding:.9rem clamp(1rem,4vw,2.5rem) max(.9rem,env(safe-area-inset-bottom))}
-#text{flex:1;min-width:0;resize:none;outline:0;font-size:clamp(1.35rem,1.1rem + 1vw,1.9rem);line-height:1.22;max-height:30vh;padding:.3rem 0;field-sizing:content;border-bottom:3px solid transparent}
-#text:focus-visible{border-color:var(--c)}
-#text::placeholder{color:var(--deep);opacity:.75}
-dialog{margin:auto;border:0;background:var(--skin);color:inherit;border-radius:1.5rem;padding:2rem;max-width:min(24rem,calc(100vw - 2rem));max-height:calc(100dvh - 2rem)}
-dialog::backdrop{background:#3b0d1dcc}
-dialog .qr{margin:1.5rem auto}
-dialog .row{margin-top:1rem}
+body{height:100dvh;background:var(--bg);color:var(--fg);font:16px/1.5 ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  display:flex;flex-direction:column;justify-content:center;width:100%;max-width:76ch;margin:auto;overscroll-behavior:none;
+  padding:max(1.5rem,env(safe-area-inset-top)) 2ch max(1rem,env(safe-area-inset-bottom))}
+h1{font-size:1em;text-align:center;margin-bottom:1.5rem}
+button,input,textarea{font:inherit;color:inherit;background:none;border:0;padding:0;outline:0;border-radius:0}
+#log{flex:1;display:flex;flex-direction:column;min-height:0;overflow-y:auto;margin-bottom:1rem;scrollbar-width:thin;scrollbar-color:var(--dim) transparent}
+#log:empty{display:none}
+#log p{flex-shrink:0;display:flex;gap:2ch;white-space:pre-wrap;overflow-wrap:anywhere}
+#log p:first-child{margin-top:auto}
+#log b{flex:0 0 10ch;text-align:right;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#log span{min-width:0}
+#box{display:flex;border:1px solid var(--dim);border-radius:.6rem;padding:.4rem 1ch}
+#box:focus-within{border-color:var(--fg)}
+#text{flex:1;min-width:0;resize:none;field-sizing:content;max-height:30vh;display:block}
+::placeholder{color:var(--dim);opacity:1}
+#set{margin:1rem 0 0;display:grid;grid-template-columns:10ch 1fr;gap:.25rem 2ch;padding-left:1ch}
+dt{color:var(--dim)}
+dd{min-width:0;display:flex;flex-wrap:wrap;gap:0 1ch}
+#here{gap:0 2ch}
+dd:focus-within{color:var(--fg)}
+dd button{padding:0 1ch;margin-left:-1ch;margin-right:1ch;color:var(--dim);cursor:pointer}
+dd button:hover,dd button:focus-visible{color:var(--fg)}
+button:focus-visible{text-decoration:underline;text-underline-offset:.2em}
+dd button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
+#name{width:100%}
+#panel{display:flex;flex-wrap:wrap;justify-content:center;gap:1rem;margin-bottom:1rem;min-height:0}
+#panel>*{width:min(17rem,44%);min-width:9rem;aspect-ratio:1;object-fit:cover;border-radius:.3rem}
+#qr{background:#fff;padding:.7rem;cursor:pointer}
+#qr svg{display:block;width:100%;height:100%}
+#status{text-align:center;margin-top:1rem;min-height:3em;color:var(--dim)}
+#status.ok{color:#8fd3a8}#status.err{color:#f08a8a}
+@media(max-width:30rem){#log b{flex-basis:7ch}#log p{gap:1ch}#set{grid-template-columns:7ch 1fr}}
 </style>
-</head>
-<body>
-
-<section id="setup">
-  <form>
-    <input id="name" class="voice" maxlength="20" placeholder="Your name" aria-label="Your name" autocomplete="nickname" spellcheck="false" required>
-    <p>Slide around to pick how your words look. Everyone in the chat will know it’s you by the lettering.</p>
-    <div id="pad">
-      <i aria-hidden="true">a</i>
-      <input type="range" id="stretch" min="60" max="145" aria-label="Letter width">
-      <input type="range" id="weight" min="320" max="880" aria-label="Letter weight">
-    </div>
-    <div class="row">
-      <fieldset id="inks" aria-label="Ink colour"></fieldset>
-      <button class="solid" id="go">Join the chat</button>
-    </div>
-    <p>Earshot connects you to whoever has this page open on the same wifi. Messages go straight between your devices and are gone once everyone leaves. The internet is only used to load the page and help devices find each other.</p>
-  </form>
-</section>
-
-<section id="room" hidden>
-  <header>
-    <ul id="people" aria-label="People here"></ul>
-    <button class="text" id="invite">Invite</button>
-  </header>
-  <main>
-    <div id="alone">
-      <div>
-        <h1>Nobody else is here yet</h1>
-        <p id="hint">Open this page on another device on the same wifi and it shows up here. If it doesn’t, scan this code with it.</p>
-        <p id="trouble" role="status" hidden></p>
-      </div>
-      <svg class="qr" role="img" aria-label="QR code that opens this chat"></svg>
-    </div>
-    <ol id="log" role="log" aria-label="Messages"></ol>
-  </main>
-  <form id="send">
-    <textarea id="text" class="voice" rows="1" maxlength="4000" placeholder="Say something" aria-label="Message" enterkeyhint="send"></textarea>
-    <button class="solid">Send</button>
-  </form>
-</section>
-
-<dialog id="card" aria-label="Invite">
-  <p>Scan this with a device on the same wifi.</p>
-  <svg class="qr" role="img" aria-label="QR code that opens this chat"></svg>
-  <div class="row"><button class="solid" id="copy">Copy link</button><button class="text" id="close">Close</button></div>
-</dialog>
-
-<script src="qrcode.js"></script>
+<h1>psst</h1>
+<div id="log" role="log" aria-label="messages"></div>
+<div id="panel" hidden><button id="qr" aria-label="copy this code"></button><video id="cam" muted playsinline hidden></video></div>
+<form id="box"><textarea id="text" rows="1" maxlength="4000" placeholder="say something" aria-label="message" enterkeyhint="send" autofocus></textarea></form>
+<dl id="set">
+  <dt>name<dd><input id="name" maxlength="20" aria-label="your name" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <dt>here<dd id="here">
+  <dt>invite<dd><button data-do="link">link</button><button data-do="code" aria-pressed="false">code</button><button data-do="offline" aria-pressed="false">offline</button>
+  <dt>history<dd><button data-do="clear">clear</button>
+</dl>
+<p id="status" role="status"></p>
 <script type="module">
-import {joinRoom} from './trystero.js'
-
 const $ = id => document.getElementById(id)
-const INKS = [['Crimson', '#8a1030'], ['Blue', '#1c2f8f'], ['Green', '#07493a'], ['Violet', '#5a1c86'], ['Brown', '#5f3200'], ['Slate', '#1d3440']]
-const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, Math.round(+n) || lo))
-const cleanVoice = v => ({
-  name: String(v?.name ?? '').trim().slice(0, 20) || 'Someone',
-  s: clamp(v?.s, 60, 145), w: clamp(v?.w, 320, 880), c: clamp(v?.c, 0, INKS.length - 1)
-})
-const dress = (el, v) => {
-  el.classList.add('voice')
-  el.style.setProperty('--s', v.s + '%')
-  el.style.setProperty('--w', v.w)
-  el.style.setProperty('--c', INKS[v.c][1])
-  return el
+const rid = () => crypto.randomUUID().replaceAll('-', '')
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } }
+const save = (k, v) => localStorage.setItem(k, JSON.stringify(v))
+const status = (text, kind = '') => { $('status').textContent = text; $('status').className = kind }
+
+const me = load('me', null) ?? {id: rid(), name: 'guest' + (Math.random() * 90 + 10 | 0)}
+save('me', me)
+const pid = rid().slice(0, 12)  // this page load; me.id is the person
+
+/* ---------- messages ---------- */
+
+// Saved on this device. Only messages from this session (live) are handed to newcomers,
+// so a chat from home is never sent to people on another network.
+let messages = load('log', [])
+const live = new Set()
+const COLORS = ['#f0a08a', '#8fd3a8', '#8ab8f0', '#e3c97a', '#d3a0e8', '#7fd0d0']
+const color = id => COLORS[[...id].reduce((h, c) => h * 31 + c.charCodeAt(0) >>> 0, 7) % COLORS.length]
+const nick = (tag, id, name) => Object.assign(document.createElement(tag), {textContent: name, title: name, style: 'color:' + color(id)})
+const cleanName = n => String(n ?? '').trim().slice(0, 20) || 'guest'
+
+function row(m) {
+  const p = document.createElement('p'), text = document.createElement('span')
+  p.dataset.id = m.id
+  text.textContent = m.text
+  p.append(nick('b', m.from, m.name), text)
+  return p
 }
-
-/* ---------- your voice ---------- */
-
-const saved = JSON.parse(localStorage.getItem('earshot') ?? 'null')
-let me = saved ? cleanVoice(saved) : {
-  name: '', s: 60 + Math.random() * 85 | 0, w: 320 + Math.random() * 560 | 0, c: Math.random() * INKS.length | 0
-}
-const pad = $('pad'), ring = pad.querySelector('i'), INSET = .09
-const place = (el, x, y) => { el.style.left = (INSET + x * (1 - 2 * INSET)) * 100 + '%'; el.style.top = (.15 + y * .7) * 100 + '%' }
-
-for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) {
-  const a = document.createElement('span')
-  a.textContent = 'a'
-  a.setAttribute('aria-hidden', 'true')
-  a.style.fontStretch = 60 + 85 * c / 5 + '%'
-  a.style.fontWeight = 320 + 560 * r / 3
-  place(a, c / 5, r / 3)
-  pad.append(a)
-}
-INKS.forEach(([label, hex], i) => {
-  const l = document.createElement('label'), radio = document.createElement('input')
-  l.style.setProperty('--c', hex)
-  l.title = label
-  Object.assign(radio, {type: 'radio', name: 'ink', ariaLabel: label, checked: i === me.c, onchange() { me.c = i; showVoice() }})
-  l.append(radio)
-  $('inks').append(l)
-})
-
-function fitName() {
-  // Largest size at which the name still fits on one line
-  const probe = dress(document.createElement('span'), me)
-  probe.style.cssText += 'position:absolute;visibility:hidden;white-space:pre;font-size:100px'
-  probe.textContent = $('name').value || $('name').placeholder
-  document.body.append(probe)
-  const box = $('name')
-  box.style.fontSize = Math.min(box.clientHeight * .8, box.clientWidth * 97 / probe.offsetWidth) + 'px'
-  probe.remove()
-}
-function showVoice() {
-  dress($('name'), me)
-  dress($('text'), me)
-  for (const [k, x] of [['--c', INKS[me.c][1]], ['--s', me.s + '%'], ['--w', me.w]]) ring.style.setProperty(k, x)
-  place(ring, (me.s - 60) / 85, (me.w - 320) / 560)
-  $('stretch').value = me.s
-  $('weight').value = me.w
-  fitName()
-}
-$('stretch').oninput = e => { me.s = +e.target.value; showVoice() }
-$('weight').oninput = e => { me.w = +e.target.value; showVoice() }
-$('name').oninput = fitName
-pad.onpointerdown = pad.onpointermove = e => {
-  if (e.type === 'pointerdown') pad.setPointerCapture(e.pointerId)
-  else if (!pad.hasPointerCapture(e.pointerId)) return
-  const b = pad.getBoundingClientRect()
-  me.s = clamp(60 + 85 * ((e.clientX - b.left) / b.width - INSET) / (1 - 2 * INSET), 60, 145)
-  me.w = clamp(320 + 560 * ((e.clientY - b.top) / b.height - .15) / .7, 320, 880)
-  showVoice()
-}
-$('name').value = me.name
-showVoice()
-document.fonts.ready.then(fitName)
-addEventListener('resize', fitName)
-
-$('setup').querySelector('form').onsubmit = e => {
-  e.preventDefault()
-  me = cleanVoice({...me, name: $('name').value})
-  localStorage.setItem('earshot', JSON.stringify(me))
-  enter()
-}
-
-/* ---------- which rooms ---------- */
-
-// You sit in two rooms at once:
-// 1. The network room, named after the public IPv4 address everyone behind one router shares.
-//    People find each other with no setup. Some providers put many homes behind one address,
-//    so this room only accepts addresses inside the local network.
-// 2. The invite room, named by a random key in the link and QR code. It also accepts the
-//    router's own public address, which works where a firewall blocks local device lookup.
-const invited = location.hash.slice(1)
-if (/^[0-9a-f]{32}$/.test(invited)) {
-  sessionStorage.setItem('invite', invited)
-  history.replaceState(null, '', location.pathname)
-}
-const inviteKey = sessionStorage.getItem('invite') ?? crypto.randomUUID().replaceAll('-', '')
-sessionStorage.setItem('invite', inviteKey)
-
-async function publicAddress() {
-  const ask = url => fetch(url, {signal: AbortSignal.timeout(5000)}).then(r => r.ok ? r.text() : Promise.reject())
-  try {
-    return (await Promise.any(['https://api.ipify.org', 'https://ipv4.icanhazip.com'].map(ask))).trim()
-  } catch { return null }
-}
-async function hashKey(text) {
-  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))
-  return [...hash.slice(0, 16)].map(b => b.toString(16).padStart(2, '0')).join('')
-}
-
-/* ---------- connections that stay on the network ---------- */
-
-const LOCAL = /^(\S+\.local|10\..*|192\.168\..*|172\.(1[6-9]|2\d|3[01])\..*|169\.254\..*|fe80:.*|f[cd][0-9a-f]{2}:.*)$/i
-// Drops every address a peer sends that isn't on this network, so nobody outside can connect
-const localConnection = ownAddress => {
-  const near = line => {
-    const address = line.trim().split(/\s+/)[4] ?? ''
-    return LOCAL.test(address) || (ownAddress !== null && address === ownAddress)
-  }
-  return class extends RTCPeerConnection {
-    setRemoteDescription(d) {
-      if (!d?.sdp) return super.setRemoteDescription(d)
-      const sdp = d.sdp.split(/\r?\n/).filter(l => !l.startsWith('a=candidate:') || near(l)).join('\r\n')
-      return super.setRemoteDescription({type: d.type, sdp})
-    }
-    addIceCandidate(c) {
-      return c?.candidate && !near(c.candidate) ? Promise.resolve() : super.addIceCandidate(c)
-    }
-  }
-}
-
-/* ---------- the rooms ---------- */
-
-const myId = sessionStorage.getItem('me') ?? crypto.randomUUID()
-sessionStorage.setItem('me', myId)
-const people = new Map(), links = new Map(), messages = [], rooms = []
-const greet = target => rooms.forEach(r => r.hi.send({...me, id: myId}, target && {target}))
-const tell = list => rooms.forEach(r => r.say.send(list))
-let entered
-
-async function enter() {
-  $('setup').hidden = true
-  $('room').hidden = false
-  $('go').textContent = 'Save'
-  render()
-  $('text').focus()
-  if (entered) return greet()
-  entered = true
-
-  drawInvite(location.origin + location.pathname + '#' + inviteKey)
-  const address = await publicAddress()
-  connect('earshot-invite', inviteKey, address, [{urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302']}],
-    'This network won’t let another device connect to yours. Guest wifi and VPNs often block this.')
-  if (address) connect('earshot-network', await hashKey('earshot ' + address), null, [],
-    'Another device is here but can’t be reached on its own. Scan this code with it.')
-  else $('hint').textContent = 'Earshot couldn’t tell which network you’re on, so others need to scan this code to find you.'
-}
-
-function connect(appId, key, ownAddress, iceServers, trouble) {
-  const room = joinRoom({appId, password: key, identity: 'none', rtcConfig: {iceServers}, rtcPolyfill: localConnection(ownAddress)}, key)
-  const hi = room.makeAction('hi'), say = room.makeAction('say')
-  rooms.push({hi, say})
-  hi.onMessage((v, {peerId}) => {
-    const id = String(v?.id).slice(0, 40)
-    if (id === myId) return
-    links.set(peerId, id)
-    people.set(id, cleanVoice(v))
-    render()
-  })
-  say.onMessage(list => { if (Array.isArray(list)) hear(list.slice(-300)) })
-  room.onPeerJoin(({peerId}) => {
-    $('trouble').hidden = true
-    hi.send({...me, id: myId}, {target: peerId})
-    // Whoever is here holds the conversation, so newcomers and dropped phones catch up from them
-    if (messages.length) say.send(messages, {target: peerId})
-  })
-  room.onPeerLeave(({peerId}) => {
-    const id = links.get(peerId)
-    links.delete(peerId)
-    if (![...links.values()].includes(id)) people.delete(id)
-    render()
-  })
-  room.onError(e => {
-    if (e.code !== 'peer-connect-failed' || people.size) return
-    $('trouble').textContent = trouble
-    $('trouble').hidden = false
-  })
-}
-
-function hear(list) {
-  const fresh = []
+function hear(list, via) {
+  if (!Array.isArray(list)) return
+  const log = $('log'), atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 60, fresh = []
   for (const m of list) {
-    if (typeof m?.id !== 'string' || m.id.length > 40 || typeof m.text !== 'string' || !Number.isFinite(m.t) || [...messages, ...fresh].some(o => o.id === m.id)) continue
-    fresh.push({id: m.id, t: m.t, text: m.text.slice(0, 4000), from: String(m.from).slice(0, 40), v: cleanVoice(m.v)})
+    if (typeof m?.id !== 'string' || m.id.length > 40 || typeof m.text !== 'string' || !Number.isFinite(m.t) || live.has(m.id)) continue
+    live.add(m.id)
+    const clean = {id: m.id, t: m.t, from: String(m.from).slice(0, 40), name: cleanName(m.name), text: m.text.slice(0, 4000)}
+    fresh.push(clean)
+    if (messages.some(o => o.id === m.id)) continue
+    let i = messages.length
+    while (i && messages[i - 1].t > m.t) i--
+    messages.splice(i, 0, clean)
+    log.insertBefore(row(clean), log.children[i] ?? null)
   }
   if (!fresh.length) return
-  messages.push(...fresh)
-  messages.sort((a, b) => a.t - b.t || (a.id < b.id ? -1 : 1))
-  messages.splice(0, Math.max(0, messages.length - 300))
-  render()
-  // Pass it on, since two people may only be connected through a third
-  tell(fresh)
+  while (messages.length > 500) { messages.shift(); log.firstChild.remove() }
+  save('log', messages)
+  if (atEnd) log.scrollTop = log.scrollHeight
+  tell({m: fresh}, via)  // pass it on: two people may only be connected through a third
 }
 
-function render() {
-  const mine = document.createElement('button')
-  mine.textContent = me.name
-  mine.title = 'Change your name or lettering'
-  mine.onclick = () => { $('room').hidden = true; $('setup').hidden = false; fitName(); $('name').focus() }
-  $('people').replaceChildren(...[dress(mine, me), ...[...people.values()].map(v => {
-    const s = document.createElement('span')
-    s.textContent = v.name
-    return dress(s, v)
-  })].map(el => { const li = document.createElement('li'); li.append(el); return li }))
+/* ---------- connections ---------- */
 
-  const quiet = !people.size && !messages.length
-  $('alone').hidden = !quiet
-  $('invite').hidden = quiet
+const LOCAL = /^(\S+\.local|10\..*|192\.168\..*|172\.(1[6-9]|2\d|3[01])\..*|169\.254\..*|fe80:.*|f[cd][0-9a-f]{2}:.*)$/i
+const STUN = [{urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302']}]
+const links = new Set()  // {pid, room, pc, ch, person, name}
+let ownAddress = null
 
-  const main = document.querySelector('main'), log = $('log')
-  const atEnd = main.scrollHeight - main.scrollTop - main.clientHeight < 80
-  const have = new Map([...log.children].map(li => [li.dataset.id, li]))
-  messages.forEach((m, i) => {
-    let li = have.get(m.id)
-    have.delete(m.id)
-    if (!li) {
-      li = dress(document.createElement('li'), m.v)
-      li.dataset.id = m.id
-      li.append(m.text)
-      li.classList.toggle('me', m.from === myId)
+// Only what differs between two browsers' session descriptions travels, about 200 bytes
+const pack = sdp => [
+  ...['ice-ufrag:', 'ice-pwd:', 'fingerprint:sha-256 '].map(k => sdp.match(new RegExp('a=' + k + '(\\S+)', 'i'))[1].replaceAll(':', '')),
+  ...[...sdp.matchAll(/a=candidate:\S+ 1 udp \d+ (\S+) (\d+) typ (host|srflx)/gi)].map(m => `${m[1]}*${m[2]}${m[3] === 'host' ? '' : '*s'}`)
+].join('_')
+const unpack = (s, type, lax) => {
+  const [ufrag, pwd, print, ...found] = s.split('_')
+  // Addresses outside this network are dropped, so nobody elsewhere can connect
+  const near = found.map(c => c.split('*')).filter(([a]) => LOCAL.test(a) || (lax && a === ownAddress))
+  return {type, sdp: ['v=0', 'o=- 1 1 IN IP4 0.0.0.0', 's=-', 't=0 0', 'a=group:BUNDLE 0',
+    'm=application 9 UDP/DTLS/SCTP webrtc-datachannel', 'c=IN IP4 0.0.0.0', 'a=mid:0', 'a=ice-ufrag:' + ufrag, 'a=ice-pwd:' + pwd,
+    'a=fingerprint:sha-256 ' + print.match(/../g).join(':'), 'a=setup:' + (type === 'offer' ? 'actpass' : 'active'),
+    'a=sctp-port:5000', 'a=max-message-size:262144',
+    ...near.map(([a, port, s], i) => `a=candidate:${i + 1} 1 udp ${(s ? 1677729535 : 2113937151) - i} ${a} ${+port} typ ` + (s ? 'srflx raddr 0.0.0.0 rport 0' : 'host')),
+    ''].join('\r\n')}
+}
+const gathered = pc => new Promise(done => {
+  if (pc.iceGatheringState === 'complete') return done()
+  pc.onicegatheringstatechange = () => pc.iceGatheringState === 'complete' && done()
+  pc.onicecandidate = e => e.candidate?.candidate.includes('srflx') && done()  // nothing further to wait for
+  setTimeout(done, 600)
+})
+
+function newLink(room, other) {
+  const pc = new RTCPeerConnection({iceServers: room.lax ? STUN : []})
+  const l = {room, pid: other, pc, ch: pc.createDataChannel('psst', {negotiated: true, id: 0})}
+  links.add(l)
+  l.ch.onopen = () => {
+    clearTimeout(l.timer)
+    l.ch.send(JSON.stringify({hi: me}))
+    const mine = messages.filter(m => live.has(m.id))
+    for (let i = 0; i < mine.length; i += 10) l.ch.send(JSON.stringify({m: mine.slice(i, i + 10)}))
+    if (room.pair) closePanel()
+  }
+  l.ch.onmessage = e => {
+    let d
+    try { d = JSON.parse(e.data) } catch { return }
+    if (d.hi) {
+      const known = here().has(l.person = String(d.hi.id).slice(0, 40))
+      l.name = cleanName(d.hi.name)
+      showPeople()
+      if (!known) status(l.name + ' is here', 'ok')
     }
-    const prev = messages[i - 1], first = prev?.from !== m.from || prev.v.name !== m.v.name
-    li.classList.toggle('first', first)
-    li.querySelector('b')?.remove()
-    if (first && m.from !== myId) {
-      const b = document.createElement('b')
-      b.textContent = m.v.name
-      li.prepend(b)
+    if (d.m) hear(d.m, l.person)
+  }
+  l.ch.onclose = () => drop(l)
+  pc.onconnectionstatechange = () => {
+    if (pc.connectionState === 'failed') drop(l)
+    if (pc.connectionState === 'disconnected') setTimeout(() => pc.connectionState === 'disconnected' && drop(l), 4000)
+  }
+  if (!room.pair) l.timer = setTimeout(() => {
+    drop(l)
+    if (!here().size) status(room.lax ? 'someone is here, but this network keeps devices apart. guest wifi and vpns do that.'
+      : 'someone is here but can’t be reached. have them scan the invite code.', 'err')
+  }, 12000)
+  return l
+}
+function drop(l) {
+  if (!links.delete(l)) return
+  clearTimeout(l.timer)
+  l.pc.close()
+  if (l.person && !here().has(l.person)) { status(l.name + ' left'); showPeople() }
+  if (l.person) announce()
+  if (l === pairing) l.redo?.()
+}
+const here = () => new Map([...links].filter(l => l.person && l.person !== me.id && l.ch.readyState === 'open').map(l => [l.person, l]))
+const tell = (d, except) => { const s = JSON.stringify(d); here().forEach((l, id) => id !== except && l.ch.send(s)) }
+
+async function offer(l) {
+  await l.pc.setLocalDescription(await l.pc.createOffer())
+  await gathered(l.pc)
+  return pack(l.pc.localDescription.sdp)
+}
+async function answer(l, s) {
+  await l.pc.setRemoteDescription(unpack(s, 'offer', l.room.lax))
+  await l.pc.setLocalDescription(await l.pc.createAnswer())
+  await gathered(l.pc)
+  return pack(l.pc.localDescription.sdp)
+}
+
+/* ---------- finding each other online ---------- */
+
+// Public MQTT relays carry the encrypted introductions, never messages. Two rooms:
+// the network room is named after the address everyone behind one router shares. Providers can put
+//   many homes behind one address, so it only accepts local addresses.
+// the invite room is named by the random key in the link. It also accepts the router's own
+//   address, which gets past firewalls that block local device lookup.
+const RELAYS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt']
+const enc = new TextEncoder(), dec = new TextDecoder(), seen = new Set(), sockets = new Set()
+const rooms = new Map()  // topic -> room
+const str = t => { const b = enc.encode(t); return [b.length >> 8, b.length & 255, ...b] }
+const packet = (type, body) => {
+  const head = [type]
+  let n = body.length
+  do { head.push(n > 127 ? n & 127 | 128 : n); n >>= 7 } while (n)
+  return new Uint8Array([...head, ...body])
+}
+const subscribe = (ws, topic) => ws.send(packet(0x82, [0, 1, ...str(topic), 0]))
+const up = () => [...sockets].filter(ws => ws.ready)
+
+function relay(url, wait = 1000) {
+  if (!navigator.onLine) return void addEventListener('online', () => relay(url), {once: true})
+  const ws = new WebSocket(url, 'mqtt')
+  let ping
+  ws.binaryType = 'arraybuffer'
+  ws.onopen = () => ws.send(packet(0x10, [...str('MQTT'), 4, 2, 0, 60, ...str('psst' + rid().slice(0, 16))]))
+  ws.onmessage = ({data}) => {
+    const b = new Uint8Array(data)
+    for (let i = 0; i < b.length;) {
+      const type = b[i++] >> 4
+      let n = 0, shift = 0, byte
+      do { byte = b[i++]; n |= (byte & 127) << shift; shift += 7 } while (byte & 128)
+      const body = b.subarray(i, i += n)
+      if (type === 2) {
+        ws.ready = true
+        wait = 1000
+        sockets.add(ws)
+        ping = setInterval(() => ws.send(new Uint8Array([0xc0, 0])), 45000)
+        rooms.forEach((_, topic) => subscribe(ws, topic))
+      }
+      if (type === 9) rooms.forEach(r => post(r, {}, ws))
+      if (type === 3) {
+        const end = 2 + (body[0] << 8 | body[1])
+        receive(rooms.get(dec.decode(body.subarray(2, end))), body.slice(end))
+      }
     }
-    if (log.children[i] !== li) log.insertBefore(li, log.children[i] ?? null)
-  })
-  have.forEach(li => li.remove())
-  if (atEnd) main.scrollTop = main.scrollHeight
+  }
+  ws.onclose = () => { clearInterval(ping); sockets.delete(ws); setTimeout(relay, wait, url, Math.min(wait * 2, 30000)) }
+}
+async function post(room, d, only) {
+  const iv = crypto.getRandomValues(new Uint8Array(12))
+  const body = new Uint8Array(await crypto.subtle.encrypt({name: 'AES-GCM', iv}, room.key, enc.encode(JSON.stringify({...d, from: pid}))))
+  const p = packet(0x30, [...str(room.topic), ...iv, ...body])
+  for (const ws of only ? [only] : up()) if (ws.readyState === 1) ws.send(p)
+}
+const announce = () => rooms.forEach(r => post(r, {}))
+
+async function receive(room, b) {
+  const nonce = b.subarray(0, 12).join()
+  if (!room || seen.has(nonce)) return
+  seen.add(nonce)
+  let d
+  try { d = JSON.parse(dec.decode(await crypto.subtle.decrypt({name: 'AES-GCM', iv: b.subarray(0, 12)}, room.key, b.subarray(12)))) } catch { return }
+  if (d.from === pid || (d.to && d.to !== pid)) return
+  const old = [...links].find(l => l.room === room && l.pid === d.from)
+  try {
+    if (d.answer) return void (old?.pc.signalingState === 'have-local-offer' && await old.pc.setRemoteDescription(unpack(d.answer, 'answer', room.lax)))
+    if (d.offer) {
+      if (old && (old.ch.readyState === 'open' || pid < d.from)) return  // both offered at once: the lower id's offer wins
+      if (old) drop(old)
+      post(room, {to: d.from, answer: await answer(newLink(room, d.from), d.offer)})
+    } else if (!old) {
+      post(room, {to: d.from, offer: await offer(newLink(room, d.from))})
+    }
+  } catch (e) { console.warn(e) }
 }
 
-$('send').onsubmit = e => {
-  e.preventDefault()
-  const text = $('text').value.trim()
-  if (!text) return
-  $('text').value = ''
-  $('text').focus()
-  // Always later than the last message seen, so order holds when device clocks disagree
-  const m = {id: crypto.randomUUID(), t: Math.max(Date.now(), (messages.at(-1)?.t ?? 0) + 1), text, from: myId, v: me}
-  hear([m])
-  document.querySelector('main').scrollTop = 1e9
-}
-$('text').onkeydown = e => {
-  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('send').requestSubmit() }
+const sha = async t => new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(t)))
+async function enterRoom(secret, lax) {
+  const key = await crypto.subtle.importKey('raw', await sha('key ' + secret), 'AES-GCM', false, ['encrypt', 'decrypt'])
+  const topic = 'psst/' + [...(await sha('topic ' + secret)).slice(0, 12)].map(b => b.toString(16).padStart(2, '0')).join('')
+  const room = {topic, key, lax}
+  rooms.set(topic, room)
+  up().forEach(ws => subscribe(ws, topic))
+  return room
 }
 
-/* ---------- inviting ---------- */
+let network, inviteKey = sessionStorage.getItem('invite') ?? rid()
+async function locate() {
+  const ask = url => fetch(url, {signal: AbortSignal.timeout(5000)}).then(r => r.ok ? r.text() : Promise.reject())
+  let address
+  try { address = (await Promise.any(['https://api.ipify.org', 'https://ipv4.icanhazip.com'].map(ask))).trim() } catch {
+    if (!here().size) status('no internet. use invite: offline to connect two devices.')
+    return
+  }
+  if (address === ownAddress) return announce()
+  if (ownAddress) live.clear()  // moved to another network: keep earlier messages to ourselves
+  ownAddress = address
+  if (network) rooms.delete(network.topic)
+  network = await enterRoom('network ' + address, false)
+  if (!here().size) status('looking for people on this wifi')
+}
 
-let link
-function drawInvite(url) {
-  link = url
-  const q = qrcode(0, 'M')
-  q.addData(url)
-  q.make()
-  const n = q.getModuleCount()
-  let d = ''
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`
-  for (const svg of document.querySelectorAll('.qr')) {
-    svg.setAttribute('viewBox', `0 0 ${n} ${n}`)
-    svg.innerHTML = `<path fill="currentColor" shape-rendering="crispEdges" d="${d}"/>`
+/* ---------- connecting without internet ---------- */
+
+// Two devices swap codes by camera: one shows an offer, the other scans it and shows the answer.
+const PAIR = {pair: true}
+const PAIR_CODE = /#?([oa])\.([0-9a-f]{12})\.([0-9a-f]{12})?\.([\w+/*.:-]+)$/i
+let pairing, stream, scanning = 0
+const base = location.origin + location.pathname
+
+async function startPairing() {
+  const {decode} = await import('./qr.js')
+  try {
+    // Asked for first: with camera access browsers also share their real local address, which connects more reliably
+    stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment', width: {ideal: 1280}, height: {ideal: 720}}})
+  } catch { stream = null }
+  if (panel !== 'offline') return stopCamera()
+  pairing = newLink(PAIR, null)
+  await showCode(`${base}#o.${pid}..${await offer(pairing)}`)
+  if (!stream) return status('no camera. click the code to copy it, and paste the other device’s code as a message.')
+  status('point either camera at the other screen')
+  const cam = $('cam'), run = ++scanning, canvas = document.createElement('canvas'), g = canvas.getContext('2d', {willReadFrequently: true})
+  cam.srcObject = stream
+  cam.hidden = false
+  await cam.play()
+  const native = await globalThis.BarcodeDetector?.getSupportedFormats?.().then(f => f.includes('qr_code') && new BarcodeDetector({formats: ['qr_code']})).catch(() => null)
+  while (run === scanning) {
+    let text
+    try {
+      if (native) text = (await native.detect(cam))[0]?.rawValue
+      else {
+        g.drawImage(cam, 0, 0, canvas.width = cam.videoWidth, canvas.height = cam.videoHeight)
+        text = decode(g.getImageData(0, 0, canvas.width, canvas.height))
+      }
+    } catch { /* no code in this frame */ }
+    if (text && run === scanning) await takeCode(text)
+    await new Promise(r => setTimeout(r, 100))
   }
 }
-$('invite').onclick = () => { $('copy').textContent = 'Copy link'; $('card').showModal() }
-$('close').onclick = () => $('card').close()
-$('copy').onclick = async () => { await navigator.clipboard.writeText(link); $('copy').textContent = 'Link copied' }
+function stopCamera() {
+  scanning++
+  stream?.getTracks().forEach(t => t.stop())
+  stream = null
+  $('cam').hidden = true
+}
+async function takeCode(text) {
+  const [, type, from, to, body] = text.match(PAIR_CODE) ?? []
+  if (!type || from === pid) return !!type
+  try {
+    if (type === 'a') {
+      if (to !== pid || pairing?.pc.signalingState !== 'have-local-offer') { status('that code answers a different one. start again on both devices.', 'err'); return true }
+      stopCamera()
+      status('connecting')
+      await pairing.pc.setRemoteDescription(unpack(body, 'answer'))
+      pairing.redo = () => { closePanel(); status('couldn’t connect. are both on the same wifi? start again on both devices.', 'err') }
+    } else {
+      stopCamera()
+      setPanel('offline')
+      const reply = async () => {
+        pairing = newLink(PAIR, from)
+        pairing.redo = reply  // the attempt expires if the other device is slow to scan, so show a new code
+        await showCode(`${base}#a.${pid}.${from}.${await answer(pairing, body)}`)
+      }
+      const before = pairing
+      pairing = null
+      if (before) drop(before)
+      await reply()
+      status('now show this code to the other device’s camera')
+    }
+  } catch { status('that code didn’t work. start again on both devices.', 'err') }
+  return true
+}
 
+/* ---------- screen ---------- */
+
+let panel = null, shown = ''
+function setPanel(p) {
+  panel = p
+  $('panel').hidden = !p
+  for (const b of document.querySelectorAll('[aria-pressed]')) b.setAttribute('aria-pressed', b.dataset.do === p)
+}
+function closePanel() {
+  stopCamera()
+  const l = pairing
+  pairing = null
+  if (l && l.ch.readyState !== 'open') drop(l)
+  $('qr').replaceChildren()
+  setPanel(null)
+}
+async function showCode(text) {
+  const {encode} = await import('./qr.js')
+  shown = text
+  $('qr').innerHTML = encode(text, 'svg', {ecc: 'low', border: 1})
+}
+const copy = async t => { try { await navigator.clipboard.writeText(t); status('copied', 'ok') } catch { status(t) } }
+$('qr').onclick = () => copy(shown)
+
+const actions = {
+  link: () => copy(base + '#' + inviteKey),
+  code: () => { setPanel('code'); showCode(base + '#' + inviteKey); status('scan this with a device on the same wifi') },
+  offline: () => { setPanel('offline'); status('allow the camera to connect without internet'); startPairing() },
+  clear: () => { messages = []; localStorage.removeItem('log'); $('log').replaceChildren(); status('cleared on this device') }
+}
+$('set').onclick = e => {
+  const what = e.target.dataset?.do
+  if (!what) return
+  const was = panel
+  if (what === 'code' || what === 'offline') { closePanel(); if (was === what) return status('') }
+  actions[what]()
+}
+
+function showPeople() {
+  const all = [...here()].map(([id, l]) => nick('span', id, l.name))
+  $('here').replaceChildren(...all.length ? all : [Object.assign(document.createElement('span'), {textContent: 'nobody yet', style: 'color:var(--dim)'})])
+}
+$('name').value = me.name
+$('name').onchange = () => { me.name = $('name').value = cleanName($('name').value); save('me', me); tell({hi: me}) }
+$('name').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('text').focus() } }
+
+$('box').onsubmit = async e => {
+  e.preventDefault()
+  const text = $('text').value.trim()
+  $('text').value = ''
+  if (!text || await takeCode(text)) return
+  // Always later than the last message seen, so order holds when clocks disagree
+  hear([{id: rid(), t: Math.max(Date.now(), (messages.at(-1)?.t ?? 0) + 1), from: me.id, name: me.name, text}])
+  $('log').scrollTop = 1e9
+}
+$('text').onkeydown = e => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('box').requestSubmit() }
+}
 // iOS lays the keyboard over the page instead of resizing it
 visualViewport?.addEventListener('resize', () => {
   if (visualViewport.scale !== 1) return
@@ -408,7 +431,36 @@ visualViewport?.addEventListener('resize', () => {
   scrollTo(0, 0)
 })
 
-if (saved) enter()
+/* ---------- start ---------- */
+
+function readHash() {
+  const h = location.hash.slice(1)
+  if (h) history.replaceState(null, '', location.pathname)
+  if (/^[0-9a-f]{32}$/.test(h)) { inviteKey = h; return true }
+  takeCode(h)
+}
+$('log').append(...messages.map(row))
+$('log').scrollTop = 1e9
+showPeople()
+readHash()
+sessionStorage.setItem('invite', inviteKey)
+RELAYS.forEach(u => relay(u))
+let invite = await enterRoom(inviteKey, true)
+locate()
+
+addEventListener('hashchange', async () => {
+  if (!readHash()) return
+  sessionStorage.setItem('invite', inviteKey)
+  rooms.delete(invite.topic)
+  invite = await enterRoom(inviteKey, true)
+})
+addEventListener('online', locate)
+addEventListener('visibilitychange', () => document.hidden || locate())
+setInterval(announce, 20000)
+addEventListener('pagehide', () => links.forEach(l => l.pc.close()))
+addEventListener('pageshow', e => e.persisted && location.reload())
+
+navigator.serviceWorker?.register('sw.js')
+if (location.hostname === 'fordpepper.github.io') navigator.serviceWorker?.register('/sw.js')  // lets /psst without the slash open offline
+navigator.storage?.persist?.()
 </script>
-</body>
-</html>
