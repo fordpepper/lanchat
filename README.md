@@ -1,25 +1,25 @@
-# psst
+# natter
 
-Chat with whoever is on the same wifi: https://fordpepper.github.io/psst/
+Chat with whoever is on the same wifi: https://fordpepper.github.io/natter/
 
 ```
-              psst
+                  natter
 
-     mia  who has the good charger
-   jonas  me. it's behind the sofa
-╭────────────────────────────────────╮
-│ say something                      │
-╰────────────────────────────────────╯
- name      mia
- here      jonas
- invite    link   code   offline
+   linux-7f3  who has the good charger
+ pixel-7-c02  me. it's behind the sofa
+╭──────────────────────────────────────╮
+│ say something                        │
+╰──────────────────────────────────────╯
+ you       linux-7f3
+ here      pixel-7-c02
+ invite    qr code
  history   clear
 ```
 
 No account, no server, no database. Messages go straight between browsers over WebRTC and are saved on each device.
 
-- **Same wifi, online:** open the page, others show up. If a firewall or router gets in the way, use `link` or `code`.
-- **No internet:** open the page once while online and it is kept on the device. Later, press `offline` on both devices, scan one screen with the other device, then hold the answer up to the first one's camera.
+- Open the page and others on the wifi show up. Or scan the qr code: it opens the chat on a device that has never seen it.
+- Names come from the kind of device plus part of an id the device keeps. Colors never clash with anyone else present.
 - Introductions go encrypted through public MQTT relays (HiveMQ, EMQX). A public IP lookup and STUN help devices on one network find each other. None of them see messages.
 
-`index.html` is the whole app. `qr.js` is a bundle of [qr](https://github.com/paulmillr/qr) (MIT), loaded only for codes. No build step.
+`index.html` is the whole app. `qr.js` is a bundle of [qr](https://github.com/paulmillr/qr) (MIT). No build step.

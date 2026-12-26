@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<title>psst</title>
+<title>natter</title>
 <meta name="description" content="Chat with whoever is on the same wifi.">
 <meta name="theme-color" content="#18181b">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%2318181b'/><path d='M4 4l4 4-4 4M9 12h4' fill='none' stroke='%23e4e4e7' stroke-width='2'/></svg>">
@@ -15,12 +15,12 @@ body{height:100dvh;background:var(--bg);color:var(--fg);font:16px/1.5 ui-monospa
   display:flex;flex-direction:column;justify-content:center;width:100%;max-width:76ch;margin:auto;overscroll-behavior:none;
   padding:max(1.5rem,env(safe-area-inset-top)) 2ch max(1rem,env(safe-area-inset-bottom))}
 h1{font-size:1em;text-align:center;margin-bottom:1.5rem}
-button,input,textarea{font:inherit;color:inherit;background:none;border:0;padding:0;outline:0;border-radius:0}
+button,textarea{font:inherit;color:inherit;background:none;border:0;padding:0;outline:0;border-radius:0}
 #log{flex:1;display:flex;flex-direction:column;min-height:0;overflow-y:auto;margin-bottom:1rem;scrollbar-width:thin;scrollbar-color:var(--dim) transparent}
 #log:empty{display:none}
 #log p{flex-shrink:0;display:flex;gap:2ch;white-space:pre-wrap;overflow-wrap:anywhere}
 #log p:first-child{margin-top:auto}
-#log b{flex:0 0 10ch;text-align:right;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#log b{flex:0 0 12ch;text-align:right;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #log span{min-width:0}
 #box{display:flex;border:1px solid var(--dim);border-radius:.6rem;padding:.4rem 1ch}
 #box:focus-within{border-color:var(--fg)}
@@ -35,23 +35,20 @@ dd button{padding:0 1ch;margin-left:-1ch;margin-right:1ch;color:var(--dim);curso
 dd button:hover,dd button:focus-visible{color:var(--fg)}
 button:focus-visible{text-decoration:underline;text-underline-offset:.2em}
 dd button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
-#name{width:100%}
-#panel{display:flex;flex-wrap:wrap;justify-content:center;gap:1rem;margin-bottom:1rem;min-height:0}
-#panel>*{width:min(17rem,44%);min-width:9rem;aspect-ratio:1;object-fit:cover;border-radius:.3rem}
-#qr{background:#fff;padding:.7rem;cursor:pointer}
+#qr{align-self:center;flex-shrink:0;width:13rem;height:13rem;background:#fff;padding:.6rem;border-radius:.3rem;cursor:pointer;margin-bottom:1rem}
 #qr svg{display:block;width:100%;height:100%}
 #status{text-align:center;margin-top:1rem;min-height:3em;color:var(--dim)}
 #status.ok{color:#8fd3a8}#status.err{color:#f08a8a}
-@media(max-width:30rem){#log b{flex-basis:7ch}#log p{gap:1ch}#set{grid-template-columns:7ch 1fr}}
+@media(max-width:30rem){#log p{gap:1ch}#set{grid-template-columns:7ch 1fr}}
 </style>
-<h1>psst</h1>
+<h1>natter</h1>
 <div id="log" role="log" aria-label="messages"></div>
-<div id="panel" hidden><button id="qr" aria-label="copy this code"></button><video id="cam" muted playsinline hidden></video></div>
+<button id="qr" title="copy as a link" aria-label="qr code that opens this chat. press to copy it as a link" hidden></button>
 <form id="box"><textarea id="text" rows="1" maxlength="4000" placeholder="say something" aria-label="message" enterkeyhint="send" autofocus></textarea></form>
 <dl id="set">
-  <dt>name<dd><input id="name" maxlength="20" aria-label="your name" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <dt>you<dd id="you">
   <dt>here<dd id="here">
-  <dt>invite<dd><button data-do="link">link</button><button data-do="code" aria-pressed="false">code</button><button data-do="offline" aria-pressed="false">offline</button>
+  <dt>invite<dd><button data-do="code" aria-pressed="false">qr code</button>
   <dt>history<dd><button data-do="clear">clear</button>
 </dl>
 <p id="status" role="status"></p>
@@ -62,7 +59,16 @@ const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d }
 const save = (k, v) => localStorage.setItem(k, JSON.stringify(v))
 const status = (text, kind = '') => { $('status').textContent = text; $('status').className = kind }
 
-const me = load('me', null) ?? {id: rid(), name: 'guest' + (Math.random() * 90 + 10 | 0)}
+// Browsers hide serial numbers, so each device keeps a random id of its own. The name is the kind of device plus part of that id.
+const hash = id => [...id].reduce((h, c) => h * 31 + c.charCodeAt(0) >>> 0, 7)
+async function deviceName(id) {
+  const {model} = await navigator.userAgentData?.getHighEntropyValues?.(['model']).catch(() => 0) || {}
+  const kind = model || ['iPhone', 'iPad', 'Android', 'Windows', 'CrOS', 'Mac', 'Linux'].find(k => navigator.userAgent.includes(k)) || 'device'
+  return kind.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 8).replace(/-$/, '') + '-' + id.slice(0, 3)
+}
+const me = {id: rid(), ...load('me', {})}
+me.h ??= hash(me.id) % 360
+me.name = await deviceName(me.id)
 save('me', me)
 const pid = rid().slice(0, 12)  // this page load; me.id is the person
 
@@ -72,15 +78,28 @@ const pid = rid().slice(0, 12)  // this page load; me.id is the person
 // so a chat from home is never sent to people on another network.
 let messages = load('log', [])
 const live = new Set()
-const COLORS = ['#f0a08a', '#8fd3a8', '#8ab8f0', '#e3c97a', '#d3a0e8', '#7fd0d0']
-const color = id => COLORS[[...id].reduce((h, c) => h * 31 + c.charCodeAt(0) >>> 0, 7) % COLORS.length]
-const nick = (tag, id, name) => Object.assign(document.createElement(tag), {textContent: name, title: name, style: 'color:' + color(id)})
-const cleanName = n => String(n ?? '').trim().slice(0, 20) || 'guest'
+// Colors are hues held in CSS variables, so a change recolors everything that person wrote
+const setHue = (id, h) => { if (h >= 0 && h < 360) document.documentElement.style.setProperty('--h' + hash(id), h) }
+const nick = (tag, id, name) => Object.assign(document.createElement(tag), {textContent: name, title: name, style: `color:oklch(.8 .13 var(--h${hash(id)},0))`})
+const apart = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b))
+// If two people's colors are too close, the higher id moves to the emptiest spot on the color wheel
+function keepColorUnique() {
+  const others = [...here()].map(([id, l]) => ({id, h: l.h}))
+  if (!others.some(o => me.id > o.id && apart(o.h, me.h) < 30)) return
+  const room = h => Math.min(...others.map(o => apart(o.h, h)))
+  const best = [...Array(360).keys()].reduce((a, b) => room(b) > room(a) ? b : a)
+  if (room(best) <= room(me.h)) return
+  me.h = best
+  save('me', me)
+  setHue(me.id, me.h)
+  tell({hi: me})
+}
+const cleanName = n => String(n ?? '').trim().slice(0, 24) || 'device'
 
 function row(m) {
   const p = document.createElement('p'), text = document.createElement('span')
-  p.dataset.id = m.id
   text.textContent = m.text
+  if (!here().has(m.from) && m.from !== me.id) setHue(m.from, m.h)
   p.append(nick('b', m.from, m.name), text)
   return p
 }
@@ -90,7 +109,7 @@ function hear(list, via) {
   for (const m of list) {
     if (typeof m?.id !== 'string' || m.id.length > 40 || typeof m.text !== 'string' || !Number.isFinite(m.t) || live.has(m.id)) continue
     live.add(m.id)
-    const clean = {id: m.id, t: m.t, from: String(m.from).slice(0, 40), name: cleanName(m.name), text: m.text.slice(0, 4000)}
+    const clean = {id: m.id, t: m.t, from: String(m.from).slice(0, 40), name: cleanName(m.name), h: +m.h, text: m.text.slice(0, 4000)}
     fresh.push(clean)
     if (messages.some(o => o.id === m.id)) continue
     let i = messages.length
@@ -139,14 +158,14 @@ const gathered = l => new Promise(done => {
     done()
     pc.onicecandidate = e => {
       const more = packAddresses(e.candidate?.candidate ?? '')
-      if (more.length && !l.room.pair) post(l.room, {to: l.pid, more})
+      if (more.length) post(l.room, {to: l.pid, more})
     }
-  }, l.room.pair ? 600 : 100)
+  }, 100)
 })
 
 function newLink(room, other) {
   const pc = new RTCPeerConnection({iceServers: room.lax ? STUN : []})
-  const l = {room, pid: other, pc, ch: pc.createDataChannel('psst', {negotiated: true, id: 0})}
+  const l = {room, pid: other, pc, ch: pc.createDataChannel('natter', {negotiated: true, id: 0})}
   l.remote = new Promise(done => l.gotRemote = done)
   links.add(l)
   l.ch.onopen = () => {
@@ -154,7 +173,6 @@ function newLink(room, other) {
     l.ch.send(JSON.stringify({hi: me}))
     const mine = messages.filter(m => live.has(m.id))
     for (let i = 0; i < mine.length; i += 10) l.ch.send(JSON.stringify({m: mine.slice(i, i + 10)}))
-    if (room.pair) closePanel()
   }
   l.ch.onmessage = e => {
     let d
@@ -162,8 +180,11 @@ function newLink(room, other) {
     if (d.hi) {
       const known = here().has(l.person = String(d.hi.id).slice(0, 40))
       l.name = cleanName(d.hi.name)
+      l.h = Math.abs(d.hi.h | 0) % 360
+      setHue(l.person, l.h)
       showPeople()
-      if (!known) status(l.name + ' is here', 'ok')
+      keepColorUnique()
+      if (!known) { status(l.name + ' is here', 'ok'); showCode(false) }
     }
     if (d.m) hear(d.m, l.person)
   }
@@ -172,10 +193,10 @@ function newLink(room, other) {
     if (pc.connectionState === 'failed') drop(l)
     if (pc.connectionState === 'disconnected') setTimeout(() => pc.connectionState === 'disconnected' && drop(l), 4000)
   }
-  if (!room.pair) l.timer = setTimeout(() => {
+  l.timer = setTimeout(() => {
     drop(l)
     if (!here().size) status(room.lax ? 'someone is here, but this network keeps devices apart. guest wifi and vpns do that.'
-      : 'someone is here but can’t be reached. have them scan the invite code.', 'err')
+      : 'someone is here but can’t be reached. have them scan the qr code.', 'err')
   }, 8000)
   return l
 }
@@ -185,7 +206,6 @@ function drop(l) {
   l.pc.close()
   if (l.person && !here().has(l.person)) { status(l.name + ' left'); showPeople() }
   if (l.person) announce()
-  if (l === pairing) l.redo?.()
 }
 const here = () => new Map([...links].filter(l => l.person && l.person !== me.id && l.ch.readyState === 'open').map(l => [l.person, l]))
 const tell = (d, except) => { const s = JSON.stringify(d); here().forEach((l, id) => id !== except && l.ch.send(s)) }
@@ -228,7 +248,7 @@ function relay(url, wait = 1000) {
   const ws = new WebSocket(url, 'mqtt')
   let ping
   ws.binaryType = 'arraybuffer'
-  ws.onopen = () => ws.send(packet(0x10, [...str('MQTT'), 4, 2, 0, 60, ...str('psst' + rid().slice(0, 16))]))
+  ws.onopen = () => ws.send(packet(0x10, [...str('MQTT'), 4, 2, 0, 60, ...str('natter' + rid().slice(0, 16))]))
   ws.onmessage = ({data}) => {
     const b = new Uint8Array(data)
     for (let i = 0; i < b.length;) {
@@ -293,7 +313,7 @@ async function receive(room, b) {
 const sha = async t => new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(t)))
 async function enterRoom(secret, lax) {
   const key = await crypto.subtle.importKey('raw', await sha('key ' + secret), 'AES-GCM', false, ['encrypt', 'decrypt'])
-  const topic = 'psst/' + [...(await sha('topic ' + secret)).slice(0, 12)].map(b => b.toString(16).padStart(2, '0')).join('')
+  const topic = 'natter/' + [...(await sha('topic ' + secret)).slice(0, 12)].map(b => b.toString(16).padStart(2, '0')).join('')
   const room = {topic, key, lax}
   rooms.set(topic, room)
   up().forEach(ws => subscribe(ws, topic))
@@ -316,7 +336,7 @@ const stunAddress = () => new Promise((yes, no) => {
 async function locate() {
   let address
   try { address = await Promise.any([stunAddress(), fetch('https://api.ipify.org', {signal: AbortSignal.timeout(4000)}).then(r => r.ok ? r.text() : Promise.reject())]) } catch {
-    if (!here().size) status('no internet. use invite: offline to connect two devices.')
+    if (!here().size) status('no internet. trying again.')
     return
   }
   if (address === ownAddress) return announce()
@@ -327,130 +347,32 @@ async function locate() {
   if (!here().size) status('looking for people on this wifi')
 }
 
-/* ---------- connecting without internet ---------- */
-
-// Two devices swap codes by camera: one shows an offer, the other scans it and shows the answer.
-const PAIR = {pair: true}
-const PAIR_CODE = /#?([oa])\.([0-9a-f]{12})\.([0-9a-f]{12})?\.([\w+/*.:-]+)$/i
-let pairing, stream, scanning = 0
-const base = location.origin + location.pathname
-
-async function startPairing() {
-  const {decode} = await import('./qr.js')
-  try {
-    // Asked for first: with camera access browsers also share their real local address, which connects more reliably
-    stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'environment', width: {ideal: 1280}, height: {ideal: 720}}})
-  } catch { stream = null }
-  if (panel !== 'offline') return stopCamera()
-  pairing = newLink(PAIR, null)
-  await showCode(`${base}#o.${pid}..${await offer(pairing)}`)
-  if (!stream) return status('no camera. click the code to copy it, and paste the other device’s code as a message.')
-  status('point either camera at the other screen')
-  const cam = $('cam'), run = ++scanning, canvas = document.createElement('canvas'), g = canvas.getContext('2d', {willReadFrequently: true})
-  cam.srcObject = stream
-  cam.hidden = false
-  await cam.play()
-  const native = await globalThis.BarcodeDetector?.getSupportedFormats?.().then(f => f.includes('qr_code') && new BarcodeDetector({formats: ['qr_code']})).catch(() => null)
-  while (run === scanning) {
-    let text
-    try {
-      if (native) text = (await native.detect(cam))[0]?.rawValue
-      else {
-        g.drawImage(cam, 0, 0, canvas.width = cam.videoWidth, canvas.height = cam.videoHeight)
-        text = decode(g.getImageData(0, 0, canvas.width, canvas.height))
-      }
-    } catch { /* no code in this frame */ }
-    if (text && run === scanning) await takeCode(text)
-    await new Promise(r => setTimeout(r, 100))
-  }
-}
-function stopCamera() {
-  scanning++
-  stream?.getTracks().forEach(t => t.stop())
-  stream = null
-  $('cam').hidden = true
-}
-async function takeCode(text) {
-  const [, type, from, to, body] = text.match(PAIR_CODE) ?? []
-  if (!type || from === pid) return !!type
-  try {
-    if (type === 'a') {
-      if (to !== pid || pairing?.pc.signalingState !== 'have-local-offer') { status('that code answers a different one. start again on both devices.', 'err'); return true }
-      stopCamera()
-      status('connecting')
-      await pairing.pc.setRemoteDescription(unpack(body, 'answer'))
-      pairing.redo = () => { closePanel(); status('couldn’t connect. are both on the same wifi? start again on both devices.', 'err') }
-    } else {
-      stopCamera()
-      setPanel('offline')
-      const reply = async () => {
-        pairing = newLink(PAIR, from)
-        pairing.redo = reply  // the attempt expires if the other device is slow to scan, so show a new code
-        await showCode(`${base}#a.${pid}.${from}.${await answer(pairing, body)}`)
-      }
-      const before = pairing
-      pairing = null
-      if (before) drop(before)
-      await reply()
-      status('now show this code to the other device’s camera')
-    }
-  } catch { status('that code didn’t work. start again on both devices.', 'err') }
-  return true
-}
-
 /* ---------- screen ---------- */
 
-let panel = null, shown = ''
-function setPanel(p) {
-  panel = p
-  $('panel').hidden = !p
-  for (const b of document.querySelectorAll('[aria-pressed]')) b.setAttribute('aria-pressed', b.dataset.do === p)
+const invited = () => location.origin + location.pathname + '#' + inviteKey
+async function showCode(on) {
+  $('qr').hidden = !on
+  document.querySelector('[data-do=code]').setAttribute('aria-pressed', on)
+  if (on) $('qr').innerHTML = (await import('./qr.js')).encode(invited(), 'svg', {ecc: 'low', border: 1})
 }
-function closePanel() {
-  stopCamera()
-  const l = pairing
-  pairing = null
-  if (l && l.ch.readyState !== 'open') drop(l)
-  $('qr').replaceChildren()
-  setPanel(null)
-}
-async function showCode(text) {
-  const {encode} = await import('./qr.js')
-  shown = text
-  $('qr').innerHTML = encode(text, 'svg', {ecc: 'low', border: 1})
-}
-const copy = async t => { try { await navigator.clipboard.writeText(t); status('copied', 'ok') } catch { status(t) } }
-$('qr').onclick = () => copy(shown)
-
-const actions = {
-  link: () => copy(base + '#' + inviteKey),
-  code: () => { setPanel('code'); showCode(base + '#' + inviteKey); status('scan this with a device on the same wifi') },
-  offline: () => { setPanel('offline'); status('allow the camera to connect without internet'); startPairing() },
-  clear: () => { messages = []; localStorage.removeItem('log'); $('log').replaceChildren(); status('cleared on this device') }
-}
+$('qr').onclick = async () => { try { await navigator.clipboard.writeText(invited()); status('link copied', 'ok') } catch { status(invited()) } }
 $('set').onclick = e => {
   const what = e.target.dataset?.do
-  if (!what) return
-  const was = panel
-  if (what === 'code' || what === 'offline') { closePanel(); if (was === what) return status('') }
-  actions[what]()
+  if (what === 'code') showCode($('qr').hidden)
+  if (what === 'clear') { messages = []; localStorage.removeItem('log'); $('log').replaceChildren(); status('cleared on this device') }
 }
 
 function showPeople() {
   const all = [...here()].map(([id, l]) => nick('span', id, l.name))
   $('here').replaceChildren(...all.length ? all : [Object.assign(document.createElement('span'), {textContent: 'nobody yet', style: 'color:var(--dim)'})])
 }
-$('name').value = me.name
-$('name').onchange = () => { me.name = $('name').value = cleanName($('name').value); save('me', me); tell({hi: me}) }
-$('name').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('text').focus() } }
-
-$('box').onsubmit = async e => {
+$('box').onsubmit = e => {
   e.preventDefault()
   const text = $('text').value.trim()
   $('text').value = ''
-  if (!text || await takeCode(text)) return
+  if (!text) return
   // Always later than the last message seen, so order holds when clocks disagree
-  hear([{id: rid(), t: Math.max(Date.now(), (messages.at(-1)?.t ?? 0) + 1), from: me.id, name: me.name, text}])
+  hear([{id: rid(), t: Math.max(Date.now(), (messages.at(-1)?.t ?? 0) + 1), from: me.id, name: me.name, h: me.h, text}])
   $('log').scrollTop = 1e9
 }
 $('text').onkeydown = e => {
@@ -468,14 +390,16 @@ visualViewport?.addEventListener('resize', () => {
 function readHash() {
   const h = location.hash.slice(1)
   if (h) history.replaceState(null, '', location.pathname)
-  if (/^[0-9a-f]{32}$/.test(h)) { inviteKey = h; return true }
-  takeCode(h)
+  if (/^[0-9a-f]{32}$/.test(h)) return inviteKey = h
 }
+setHue(me.id, me.h)
+$('you').append(nick('span', me.id, me.name))
 $('log').append(...messages.map(row))
 $('log').scrollTop = 1e9
 showPeople()
 readHash()
 sessionStorage.setItem('invite', inviteKey)
+showCode(true)
 located = locate()
 RELAYS.forEach(u => relay(u))
 let invite = await enterRoom(inviteKey, true)
@@ -485,6 +409,7 @@ addEventListener('hashchange', async () => {
   sessionStorage.setItem('invite', inviteKey)
   rooms.delete(invite.topic)
   invite = await enterRoom(inviteKey, true)
+  if (!$('qr').hidden) showCode(true)
 })
 addEventListener('online', locate)
 addEventListener('visibilitychange', () => document.hidden || locate())
@@ -496,6 +421,6 @@ addEventListener('pagehide', () => links.forEach(l => l.pc.close()))
 addEventListener('pageshow', e => e.persisted && location.reload())
 
 navigator.serviceWorker?.register('sw.js')
-if (location.hostname === 'fordpepper.github.io') navigator.serviceWorker?.register('/sw.js')  // lets /psst without the slash open offline
+if (location.hostname === 'fordpepper.github.io') navigator.serviceWorker?.register('/sw.js')  // lets /natter without the slash open offline
 navigator.storage?.persist?.()
 </script>
