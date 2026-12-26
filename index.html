@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<title>natter</title>
+<title>lanchat</title>
 <meta name="description" content="Chat with whoever is on the same wifi.">
 <meta name="theme-color" content="#18181b">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='3' fill='%2318181b'/><path d='M4 4l4 4-4 4M9 12h4' fill='none' stroke='%23e4e4e7' stroke-width='2'/></svg>">
@@ -41,7 +41,7 @@ dd button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
 #status.ok{color:#8fd3a8}#status.err{color:#f08a8a}
 @media(max-width:30rem){#log p{gap:1ch}#set{grid-template-columns:7ch 1fr}}
 </style>
-<h1>natter</h1>
+<h1>lanchat</h1>
 <div id="log" role="log" aria-label="messages"></div>
 <button id="qr" title="copy as a link" aria-label="qr code that opens this chat. press to copy it as a link" hidden></button>
 <form id="box"><textarea id="text" rows="1" maxlength="4000" placeholder="say something" aria-label="message" enterkeyhint="send" autofocus></textarea></form>
@@ -165,7 +165,7 @@ const gathered = l => new Promise(done => {
 
 function newLink(room, other) {
   const pc = new RTCPeerConnection({iceServers: room.lax ? STUN : []})
-  const l = {room, pid: other, pc, ch: pc.createDataChannel('natter', {negotiated: true, id: 0})}
+  const l = {room, pid: other, pc, ch: pc.createDataChannel('lanchat', {negotiated: true, id: 0})}
   l.remote = new Promise(done => l.gotRemote = done)
   links.add(l)
   l.ch.onopen = () => {
@@ -248,7 +248,7 @@ function relay(url, wait = 1000) {
   const ws = new WebSocket(url, 'mqtt')
   let ping
   ws.binaryType = 'arraybuffer'
-  ws.onopen = () => ws.send(packet(0x10, [...str('MQTT'), 4, 2, 0, 60, ...str('natter' + rid().slice(0, 16))]))
+  ws.onopen = () => ws.send(packet(0x10, [...str('MQTT'), 4, 2, 0, 60, ...str('lanchat' + rid().slice(0, 16))]))
   ws.onmessage = ({data}) => {
     const b = new Uint8Array(data)
     for (let i = 0; i < b.length;) {
@@ -313,7 +313,7 @@ async function receive(room, b) {
 const sha = async t => new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(t)))
 async function enterRoom(secret, lax) {
   const key = await crypto.subtle.importKey('raw', await sha('key ' + secret), 'AES-GCM', false, ['encrypt', 'decrypt'])
-  const topic = 'natter/' + [...(await sha('topic ' + secret)).slice(0, 12)].map(b => b.toString(16).padStart(2, '0')).join('')
+  const topic = 'lanchat/' + [...(await sha('topic ' + secret)).slice(0, 12)].map(b => b.toString(16).padStart(2, '0')).join('')
   const room = {topic, key, lax}
   rooms.set(topic, room)
   up().forEach(ws => subscribe(ws, topic))
@@ -421,6 +421,6 @@ addEventListener('pagehide', () => links.forEach(l => l.pc.close()))
 addEventListener('pageshow', e => e.persisted && location.reload())
 
 navigator.serviceWorker?.register('sw.js')
-if (location.hostname === 'fordpepper.github.io') navigator.serviceWorker?.register('/sw.js')  // lets /natter without the slash open offline
+if (location.hostname === 'fordpepper.github.io') navigator.serviceWorker?.register('/sw.js')  // lets /lanchat without the slash open offline
 navigator.storage?.persist?.()
 </script>

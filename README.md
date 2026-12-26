@@ -1,9 +1,9 @@
-# natter
+# lanchat
 
-Chat with whoever is on the same wifi: https://fordpepper.github.io/natter/
+Chat with whoever is on the same wifi: https://fordpepper.github.io/lanchat/
 
 ```
-                  natter
+                  lanchat
 
    linux-7f3  who has the good charger
  pixel-7-c02  me. it's behind the sofa
