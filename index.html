@@ -35,8 +35,8 @@ button{cursor:pointer}
 #pad i{position:absolute;width:3.75rem;height:3.75rem;translate:-50% -50%;background:var(--c);color:var(--skin);border-radius:50%;pointer-events:none;z-index:1;display:grid;place-items:center;font-style:normal;font-size:2rem;line-height:1;font-stretch:var(--s);font-weight:var(--w)}
 #pad input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
 .row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem 2rem}
-#inks{display:flex;gap:.35rem;border:0;padding:0}
-#inks label{flex:0 1 2.75rem;min-width:0;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;cursor:pointer}
+#inks{display:flex;width:min(100%,18.25rem);min-width:0;gap:.35rem;border:0;padding:0}
+#inks label{flex:1;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;cursor:pointer}
 #inks label::before{content:"";width:70%;aspect-ratio:1;border-radius:50%;background:var(--c)}
 #inks label:has(:checked){box-shadow:inset 0 0 0 3px var(--c)}
 #inks label:has(:focus-visible){outline:3px solid var(--deep);outline-offset:2px}
