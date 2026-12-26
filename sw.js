@@ -1,5 +1,5 @@
 // Answers from the local copy at once, then refreshes that copy in the background when online.
-const C = 'lanchat', FILES = ['./', 'qr.js']
+const C = 'lanchat', FILES = ['./']
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(FILES)).then(() => self.skipWaiting())))
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()))
 self.addEventListener('fetch', e => {

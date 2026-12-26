@@ -34,21 +34,17 @@ dd:focus-within{color:var(--fg)}
 dd button{padding:0 1ch;margin-left:-1ch;margin-right:1ch;color:var(--dim);cursor:pointer}
 dd button:hover,dd button:focus-visible{color:var(--fg)}
 button:focus-visible{text-decoration:underline;text-underline-offset:.2em}
-dd button[aria-pressed=true]{background:var(--fg);color:var(--bg)}
-#qr{align-self:center;flex-shrink:0;width:13rem;height:13rem;background:#fff;padding:.6rem;border-radius:.3rem;cursor:pointer;margin-bottom:1rem}
-#qr svg{display:block;width:100%;height:100%}
 #status{text-align:center;margin-top:1rem;min-height:3em;color:var(--dim)}
 #status.ok{color:#8fd3a8}#status.err{color:#f08a8a}
 @media(max-width:30rem){#log p{gap:1ch}#set{grid-template-columns:7ch 1fr}}
 </style>
 <h1>lanchat</h1>
 <div id="log" role="log" aria-label="messages"></div>
-<button id="qr" title="copy as a link" aria-label="qr code that opens this chat. press to copy it as a link" hidden></button>
 <form id="box"><textarea id="text" rows="1" maxlength="4000" placeholder="say something" aria-label="message" enterkeyhint="send" autofocus></textarea></form>
 <dl id="set">
   <dt>you<dd id="you">
   <dt>here<dd id="here">
-  <dt>invite<dd><button data-do="code" aria-pressed="false">qr code</button>
+  <dt>invite<dd><button data-do="link">copy link</button>
   <dt>history<dd><button data-do="clear">clear</button>
 </dl>
 <p id="status" role="status"></p>
@@ -184,7 +180,7 @@ function newLink(room, other) {
       setHue(l.person, l.h)
       showPeople()
       keepColorUnique()
-      if (!known) { status(l.name + ' is here', 'ok'); showCode(false) }
+      if (!known) status(l.name + ' is here', 'ok')
     }
     if (d.m) hear(d.m, l.person)
   }
@@ -196,7 +192,7 @@ function newLink(room, other) {
   l.timer = setTimeout(() => {
     drop(l)
     if (!here().size) status(room.lax ? 'someone is here, but this network keeps devices apart. guest wifi and vpns do that.'
-      : 'someone is here but can’t be reached. have them scan the qr code.', 'err')
+      : 'someone is here but can’t be reached. copy the link and open it on their device.', 'err')
   }, 8000)
   return l
 }
@@ -349,16 +345,12 @@ async function locate() {
 
 /* ---------- screen ---------- */
 
-const invited = () => location.origin + location.pathname + '#' + inviteKey
-async function showCode(on) {
-  $('qr').hidden = !on
-  document.querySelector('[data-do=code]').setAttribute('aria-pressed', on)
-  if (on) $('qr').innerHTML = (await import('./qr.js')).encode(invited(), 'svg', {ecc: 'low', border: 1})
-}
-$('qr').onclick = async () => { try { await navigator.clipboard.writeText(invited()); status('link copied', 'ok') } catch { status(invited()) } }
-$('set').onclick = e => {
+$('set').onclick = async e => {
   const what = e.target.dataset?.do
-  if (what === 'code') showCode($('qr').hidden)
+  if (what === 'link') {
+    const link = location.origin + location.pathname + '#' + inviteKey
+    try { await navigator.clipboard.writeText(link); status('link copied', 'ok') } catch { status(link) }
+  }
   if (what === 'clear') { messages = []; localStorage.removeItem('log'); $('log').replaceChildren(); status('cleared on this device') }
 }
 
@@ -399,7 +391,6 @@ $('log').scrollTop = 1e9
 showPeople()
 readHash()
 sessionStorage.setItem('invite', inviteKey)
-showCode(true)
 located = locate()
 RELAYS.forEach(u => relay(u))
 let invite = await enterRoom(inviteKey, true)
@@ -409,7 +400,6 @@ addEventListener('hashchange', async () => {
   sessionStorage.setItem('invite', inviteKey)
   rooms.delete(invite.topic)
   invite = await enterRoom(inviteKey, true)
-  if (!$('qr').hidden) showCode(true)
 })
 addEventListener('online', locate)
 addEventListener('visibilitychange', () => document.hidden || locate())
